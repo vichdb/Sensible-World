@@ -135,6 +135,13 @@
     *, *::before, *::after { animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important; }
   }
 </style>
+<style id="iris-responsive-overrides">
+@media (max-width:700px) {
+  nav { flex-wrap:wrap; justify-content:center; overflow:visible; }
+  nav button { flex:1 1 auto; min-width:max-content; padding-inline:10px; }
+}
+#pitchCanvas { background-color:#143d19; background-image:linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.52) calc(50% - 1px),rgba(255,255,255,.52) calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(0deg,transparent calc(50% - 1px),rgba(255,255,255,.52) calc(50% - 1px),rgba(255,255,255,.52) calc(50% + 1px),transparent calc(50% + 1px)),radial-gradient(circle,transparent 0 17%,rgba(255,255,255,.52) 17.2% 17.45%,transparent 17.7%),linear-gradient(90deg,transparent 8%,rgba(255,255,255,.45) 8% 8.3%,transparent 8.3% 91.7%,rgba(255,255,255,.45) 91.7% 92%,transparent 92%); background-repeat:no-repeat; }
+</style>
 </head>
 <body>
 
@@ -1541,12 +1548,20 @@
 
   $('btnPauseMatch').addEventListener('click', () => { if (engine) { engine.paused = !engine.paused; audio.uiClick(); } });
   $('selSpeed').addEventListener('change', (e) => { if (engine) engine.speed = Number(e.target.value); });
-  $('selLiveFormation').addEventListener('change', (e) => { if (engine) engine.setTactics('home', { formation: e.target.value }); });
-  $('selLiveMentality').addEventListener('change', (e) => { if (engine) engine.setTactics('home', { mentality: e.target.value }); });
+  function userMatchSide() {
+    const id = getUserClub().id;
+    if (engine?.home?.id === id) return 'home';
+    if (engine?.away?.id === id) return 'away';
+    return null;
+  }
+  $('selLiveFormation').addEventListener('change', (e) => { const side = engine?.running && userMatchSide(); if (side) engine.setTactics(side, { formation: e.target.value }); });
+  $('selLiveMentality').addEventListener('change', (e) => { const side = engine?.running && userMatchSide(); if (side) engine.setTactics(side, { mentality: e.target.value }); });
   $('btnDoSub').addEventListener('click', () => {
     if (!engine || !engine.running) return toast('Inicie uma partida primeiro para substituir.', true);
     const user = getUserClub(), benchP = user.squad.find(p => p.id === $('selSubIn').value);
-    if (engine.substitutePlayer('home', $('selSubOut').value, benchP)) audio.uiClick();
+    const side = userMatchSide();
+    if (side && engine.substitutePlayer(side, $('selSubOut').value, benchP)) audio.uiClick();
+    else toast('Troca indisponível. Confira os jogadores e o limite de substituições.', true);
   });
   $('btnSearchMkt').addEventListener('click', renderMarket);
 
